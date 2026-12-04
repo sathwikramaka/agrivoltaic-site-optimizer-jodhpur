@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "Agrivoltaic Site Optimizer: Jodhpur, Rajasthan"
+abstract: "Multi-criteria suitability scoring of agricultural land for agrivoltaic co-location across 47.6 million pixels in Jodhpur district, with K-means zoning and GPU-accelerated raster processing."
+authors:
+  - family-names: "Ramaka"
+    given-names: "Sathwik"
+  - family-names: "Bhanja"
+    given-names: "Himanshu"
+  - family-names: "Patil"
+    given-names: "Swathi A"
+  - family-names: "Yaswanthi"
+    given-names: "Kadiri"
+repository-code: "https://github.com/sathwikramaka/agrivoltaic-site-optimizer-jodhpur"
+license: MIT
+date-released: 2026-06-26
+keywords:
+  - "agrivoltaics"
+  - "multi-criteria decision analysis"
+  - "site suitability"
+  - "K-means"
+  - "PyTorch"
+  - "Rajasthan"
