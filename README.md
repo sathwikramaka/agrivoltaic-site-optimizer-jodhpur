@@ -3,7 +3,7 @@
 # ☀️🌾 Agrivoltaic Site Optimizer — Jodhpur, Rajasthan
 
 **Where in Jodhpur district can solar panels and crops share the same land?**
-Multi-criteria suitability scoring over 47.6 million pixels, K-means zoning, GPU-accelerated on PyTorch/CUDA.
+Multi-criteria suitability scoring of 17 million cropland pixels at ~30 m, K-means zoning, GPU-accelerated on PyTorch/CUDA.
 
 [![Notebook](https://img.shields.io/badge/Pipeline_notebook-Open-00d4ff?style=for-the-badge&logo=jupyter&logoColor=white)](agrivoltaic_optimizer.ipynb)
 [![Method](https://img.shields.io/badge/MCDA_weights-See-00ff88?style=for-the-badge&logo=databricks&logoColor=white)](#%EF%B8%8F-mcda-weight-matrix)
@@ -23,9 +23,9 @@ Multi-criteria suitability scoring over 47.6 million pixels, K-means zoning, GPU
 
 | | Result |
 |---|---|
-| 🧮 **Pixels analysed** | **47,593,250** across the district |
-| 🌾 Agricultural pixels | 17,041,548 (35.8%) |
-| 🏆 **Prime agrivoltaic zone (Class 5)** | **~3,265 km²** |
+| 🧮 **Raster grid** | 47,593,250 pixels (7,495 × 6,350 at 0.000278°, ~30 m) covering the district's bounding box |
+| 🌾 **Cropland pixels scored** | **17,041,548** (35.8% of the grid, ~14,600 km²) |
+| 🏆 **Prime agrivoltaic zone (Class 5)** | **~2,920 km²** — the top 20% of cropland by score (percentile tiers) |
 | 📈 MCDA score range | 0.60 – 0.70 |
 | 🧩 K-means clusters | 5 (elbow at K = 3; K = 5 chosen to align with the five suitability tiers) |
 | ⚡ Compute | NVIDIA RTX 5060 · CUDA 12.8 · PyTorch 2.11 |
@@ -122,7 +122,7 @@ requirements.txt
 
 ## ⚠️ Limitations
 
-The weights are expert-assigned, not fitted or tested for sensitivity, so the ranking of Class 5 land depends on them. Input rasters are not in the repository, so results cannot be regenerated from a fresh clone. Suitability is a screening layer; it does not account for land tenure, water or crop-shade tolerance.
+The weights are expert-assigned, not fitted or tested for sensitivity, so the ranking of Class 5 land depends on them. The notebook's area printout (~3,265 km² for Class 5) converts degrees to metres at 111.32 km in both directions; at Jodhpur's latitude a degree of longitude is about 99.5 km, so the areas in this README are corrected for latitude. Input rasters are not in the repository, so results cannot be regenerated from a fresh clone. Suitability is a screening layer; it does not account for land tenure, water or crop-shade tolerance.
 
 ## 👥 Team
 
