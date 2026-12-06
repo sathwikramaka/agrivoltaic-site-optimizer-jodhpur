@@ -45,7 +45,7 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 - **Whole district at 30 m** — all 47.6 million cells of the 30 m grid over the district, scored with vectorised raster maths in a few minutes on a laptop.
 - **Inputs that measure what they say** — gridded irradiance from Earth Engine, slope from the DEM in metres, distances in their true UTM projection (see *Changes in v2* below).
 - **Two views of the same land** — five suitability tiers from the weighted score, and five K-means land zones that group cropland by profile.
-- **Zoomable dashboard** — every layer on a real basemap, with values for any clicked spot; also a QGIS project and an A3 print map.
+- **Zoomable dashboard** — every layer drawn from its native 30 m cells on a real basemap, in light or dark mode, with values for any clicked spot; also a QGIS project and an A3 print map.
 - **Reproducible** — `scripts/verify_runs.py` re-derives both notebook runs pixel for pixel.
 
 ## 🛰️ Data
@@ -54,11 +54,13 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 
 ## 🖥️ Dashboard
 
-| Zoom to any field | Prime land vs all cropland | Five land zones |
-|---|---|---|
-| <img src="docs/figures/dashboard_map.jpg" width="280" alt="Satellite view zoomed in near Phalodi with a popup showing a Prime cell's values"> | <img src="docs/figures/dashboard_results.jpg" width="280" alt="Bar comparison of Prime land and all cropland"> | <img src="docs/figures/dashboard_zones.jpg" width="280" alt="Five small maps, one per K-means land zone"> |
+| Zoom to single 30 m cells | Dark mode |
+|---|---|
+| <img src="docs/figures/dashboard_map.jpg" width="430" alt="Satellite view zoomed in near Phalodi, each 30 m cell drawn as a sharp square, with a popup showing a Prime cell's values"> | <img src="docs/figures/dashboard_dark.jpg" width="430" alt="The dashboard in dark mode, suitability tiers over a dark base map"> |
+| **Prime land vs all cropland** | **Five land zones** |
+| <img src="docs/figures/dashboard_results.jpg" width="430" alt="Bar comparison of Prime land and all cropland"> | <img src="docs/figures/dashboard_zones.jpg" width="430" alt="Five small maps, one per K-means land zone"> |
 
-A single static page on GitHub Pages: switch between the suitability tiers, the land zones and each input layer, change the base map, and click anywhere for that spot's tier, zone, sunlight, slope, facing and distances.
+A single static page on GitHub Pages: switch between the suitability tiers, the land zones and each input layer, change the base map, switch between light and dark mode, and click anywhere for that spot's tier, zone, sunlight, slope, facing and distances. The page draws each layer from its native 30 m cells, so they stay sharp at any zoom.
 **[Open the live dashboard →](https://sathwikramaka.github.io/agrivoltaic-site-optimizer-jodhpur/)**
 
 ## 🚀 Run it yourself
@@ -73,7 +75,7 @@ pip install -r requirements.txt
 |---|---|
 | See the dashboard locally | `python -m http.server 8765 -d docs` → http://localhost:8765 |
 | Reproduce the results | Put the inputs in `data/raw/` (GHI from `gee/ghi_terraclimate.js` in the Earth Engine Code Editor), run `notebooks/agrivoltaic_optimizer.ipynb` top to bottom |
-| Rebuild the dashboard data | `python scripts/build_dashboard.py` (writes `docs/assets/`) |
+| Rebuild the dashboard data | `python scripts/build_dashboard.py` (writes `docs/tiles/` and `docs/assets/`, about 3 minutes) |
 | Check both runs pixel for pixel | `python scripts/verify_runs.py` |
 | Open the maps in QGIS | `qgis/agrivoltaic_jodhpur.qgz` (paths are relative; includes the A3 layout) |
 
@@ -137,7 +139,7 @@ pip install -r requirements.txt
 ```
 notebooks/   agrivoltaic_optimizer.ipynb, the full 11-cell pipeline
 scripts/     build_dashboard.py (dashboard data), verify_runs.py (pixel checks)
-docs/        the dashboard (GitHub Pages), figures/ and the A3 map
+docs/        the dashboard (GitHub Pages): tiles/ (30 m map layers), assets/, figures/ and the A3 map
 qgis/        QGIS project with the A3 layout, reference places
 gee/         Earth Engine script for the GHI layer
 data/        raw/, processed/, output/, output_v1/ (kept local, not in Git)
