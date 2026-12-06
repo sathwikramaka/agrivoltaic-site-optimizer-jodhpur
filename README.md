@@ -167,7 +167,7 @@ Irradiance varies only about 6% across cropland, but min–max scaling stretches
 
 ## 👥 Team
 
-SpatioFarm · Semester 2 project, Indian Institute of Remote Sensing (IIRS-ISRO), Dehradun · M.Sc. Agriculture Analytics (DAU · AAU · IIRS-ISRO)
+Semester 2 project, Indian Institute of Remote Sensing (IIRS-ISRO), Dehradun · M.Sc. Agriculture Analytics (DAU · AAU · IIRS-ISRO)
 
 | Member | Links |
 |---|---|
