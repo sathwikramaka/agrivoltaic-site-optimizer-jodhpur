@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 type: software
 title: "Agrivoltaic Site Optimizer: Jodhpur, Rajasthan"
-abstract: "Multi-criteria suitability scoring of agricultural land for agrivoltaic co-location for 17 million cropland pixels (~30 m) in Jodhpur district, with K-means zoning and GPU-accelerated raster processing."
+abstract: "Multi-criteria suitability scoring of agricultural land for agrivoltaic co-location for 17 million cropland pixels (~30 m) in Jodhpur district, with K-means zoning, a QGIS project and an interactive dashboard."
 authors:
   - family-names: "Ramaka"
     given-names: "Sathwik"
@@ -20,5 +20,5 @@ keywords:
   - "multi-criteria decision analysis"
   - "site suitability"
   - "K-means"
-  - "PyTorch"
+  - "QGIS"
   - "Rajasthan"

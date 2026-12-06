@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agrivoltaic Site Optimizer, Jodhpur</title>
+<meta name="description" content="Where solar panels and crops can share land in Jodhpur district, Rajasthan: every 30 m patch of cropland scored and ranked into five suitability tiers and five land zones.">
+<meta property="og:title" content="Agrivoltaic Site Optimizer, Jodhpur">
+<meta property="og:description" content="Zoomable map of where solar panels and crops can share land across Jodhpur district, Rajasthan.">
+<meta property="og:image" content="https://sathwikramaka.github.io/agrivoltaic-site-optimizer-jodhpur/figures/dashboard.jpg">
+<meta name="theme-color" content="#172036">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23172036'/%3E%3Ccircle cx='23' cy='8.5' r='3' fill='%23fff'/%3E%3Cpath d='M5 18.5l5-6.5h13l-5 6.5z' fill='%23fff'/%3E%3Cpath d='M14 18.5V25M5 25.5h22' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root {
+  --page: #f2f4f7;      /* limewash */
+  --paper: #ffffff;
+  --ink: #172036;       /* deep Jodhpur indigo */
+  --ink-2: #3a465c;
+  --muted: #5a6577;
+  --rule: #d5dbe3;
+  --rule-strong: #b3bdca;
+  --accent: #2a5da8;    /* Jodhpur blue */
+  --accent-soft: #e7eef8;
+  --prime: #1a9850;
+  --crop-all: #808a99;
+  --font: "Anek Latin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --bar-h: 56px;
+}
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.55 var(--font); }
+a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: from-font; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-stretch: 87.5%; font-weight: 650; color: var(--ink); text-wrap: balance; }
+.num { font-variant-numeric: tabular-nums; }
+#map, .report section { scroll-margin-top: var(--bar-h); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 10px; z-index: 1200; background: var(--paper); padding: 8px 12px; border-radius: var(--r-sm); }
+
+/* top bar */
+.bar { position: sticky; top: 0; z-index: 1100; height: var(--bar-h); display: flex; align-items: center; gap: 16px; padding: 0 20px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand b { font-weight: 650; font-stretch: 87.5%; font-size: 1.0625rem; }
+.brand span { color: var(--muted); }
+.bar nav { margin-left: auto; }
+.bar ul { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.bar nav a { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; color: var(--ink-2); text-decoration: none; border-radius: var(--r-sm); }
+@media (hover: hover) { .bar nav a:hover { background: var(--page); color: var(--ink); } }
+
+/* viewer: panel + map */
+.viewer { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); grid-template-areas: "intro map" "ctrl map"; grid-template-rows: auto 1fr; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.intro { grid-area: intro; padding: 24px 28px 4px; }
+.ctrl { grid-area: ctrl; padding: 16px 28px 24px; }
+#map { grid-area: map; min-height: max(540px, calc(100dvh - var(--bar-h) - 64px)); border-left: 1px solid var(--rule); background: #e8ebef; }
+h1 { font-size: clamp(1.75rem, 1.3rem + 1vw, 2.125rem); line-height: 1.1; letter-spacing: -.015em; margin: 0 0 12px; }
+.lede { margin: 0; color: var(--ink-2); text-wrap: pretty; }
+.lede strong { color: var(--ink); font-weight: 600; }
+.hint { margin: 12px 0 0; color: var(--muted); font-size: .875rem; }
+
+.group { margin: 0 0 18px; padding: 0; border: 0; }
+.group > legend, .ctrl h2 { display: block; margin: 0 0 8px; padding: 0; font-size: .9375rem; font-weight: 600; font-stretch: 100%; }
+.sub { margin: 10px 0 6px; color: var(--muted); font-size: .8125rem; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.opt { position: relative; display: flex; align-items: center; min-height: 38px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--r-md); cursor: pointer; font-size: .9375rem; line-height: 1.25; }
+.opt input { position: absolute; opacity: 0; pointer-events: none; }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .opt:hover { border-color: var(--rule-strong); } }
+
+.key { padding: 14px 0 4px; border-top: 1px solid var(--rule); }
+.key h3 { margin: 0 0 8px; font-size: .9375rem; font-stretch: 100%; font-weight: 600; }
+.cls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; padding: 0; list-style: none; font-size: .9375rem; }
+.cls li { display: flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.steps { display: flex; height: 14px; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.steps i { flex: 1; }
+.ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--ink-2); font-size: .8125rem; }
+.key p { margin: 8px 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.4; }
+
+.mapctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; padding: 6px 10px 6px 6px; background: var(--paper); border-radius: var(--r-md); box-shadow: 0 1px 2px rgb(23 32 54 / .12), 0 0 0 1px rgb(23 32 54 / .1); border: 1px solid transparent; }
+.seg { display: inline-flex; padding: 2px; border: 1px solid var(--rule); border-radius: var(--r-md); }
+.seg button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: inherit; font-size: .875rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.range { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: .875rem; }
+.range input { width: 110px; accent-color: var(--accent); }
+
+/* leaflet bits */
+.leaflet-container { font: inherit; }
+.leaflet-bar a { color: var(--ink); }
+.leaflet-bar a svg { display: block; margin: 7px auto 0; }
+.place { display: grid; place-items: center; }
+.place .dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
+.place.park .dot { border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
+.leaflet-tooltip.lbl { padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font-weight: 600; font-size: .8125rem;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+.leaflet-tooltip.lbl::before { display: none; }
+.leaflet-popup-content-wrapper { border-radius: var(--r-md); }
+.leaflet-popup-content { margin: 12px 14px; min-width: 210px; font-size: .875rem; line-height: 1.4; color: var(--ink); }
+.pop .at { display: block; margin-bottom: 6px; color: var(--muted); font-size: .8125rem; }
+.pop .r { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; border-top: 1px solid var(--rule); }
+.pop .r span:first-child { color: var(--muted); }
+.pop .r span:last-child { display: inline-flex; align-items: center; gap: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.pop small { display: block; margin-top: 6px; color: var(--muted); font-size: .75rem; }
+
+/* report sections */
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.report section { padding: 72px 0 64px; border-bottom: 1px solid var(--rule); }
+h2 { font-size: clamp(1.5rem, 1.2rem + .9vw, 2rem); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 8px; }
+.dek { max-width: 62ch; margin: 0 0 32px; color: var(--ink-2); text-wrap: pretty; }
+.cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; }
+.panel { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 24px; }
+.panel h3 { margin: 0 0 4px; font-size: 1.125rem; line-height: 1.25; }
+.panel > p { margin: 0 0 16px; color: var(--muted); font-size: .9375rem; }
+
+.pair-key { display: flex; gap: 18px; margin-bottom: 8px; font-size: .875rem; color: var(--ink-2); }
+.pair-key span { display: inline-flex; align-items: center; gap: 6px; }
+.metric { display: grid; grid-template-columns: minmax(150px, 1fr) 1.4fr; gap: 6px 20px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.metric b { display: block; font-weight: 600; line-height: 1.3; }
+.metric small { color: var(--muted); font-size: .8125rem; }
+.bars { display: grid; gap: 6px; align-content: center; }
+.bars div { display: grid; grid-template-columns: 1fr 5.5em; align-items: center; gap: 10px; }
+.bars i { display: block; height: 10px; border-radius: 2px; }
+.bars span { text-align: right; font-variant-numeric: tabular-nums; font-size: .9375rem; }
+
+.tierbar { display: flex; height: 18px; border-radius: 4px; overflow: hidden; margin: 4px 0 16px; }
+.tierbar i { flex: 1; }
+.tiers { margin: 0; padding: 0; list-style: none; }
+.tiers li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.tiers b { font-weight: 600; }
+.tiers span { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.where { margin: 20px 0 0; color: var(--ink-2); text-wrap: pretty; }
+
+.zones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.zones figure { margin: 0; }
+.zones img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 8px; }
+.zones figcaption { padding-top: 12px; }
+.zones .zid { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; }
+.zones h3 { margin: 2px 0 8px; font-size: 1.0625rem; line-height: 1.25; }
+.zones dl { display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: .875rem; }
+.zones dt, .zones dd { padding: 4px 0; border-top: 1px solid var(--rule); }
+.zones dt { color: var(--muted); }
+.zones dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.how { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 2rem 1fr; gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.how li::before { content: counter(s); grid-row: span 2; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border: 1px solid var(--rule-strong); border-radius: 50%; font-size: .875rem; color: var(--ink-2); }
+.how b { font-weight: 600; }
+.how span { color: var(--ink-2); }
+.weights { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.weights li { display: grid; grid-template-columns: 7.5em 1fr 3em; align-items: center; gap: 12px; }
+.weights i { display: block; height: 12px; border-radius: 2px; background: var(--accent); }
+.weights span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.weights + p { margin: 16px 0 0; color: var(--muted); font-size: .875rem; }
+
+footer { padding: 48px 0 56px; background: var(--paper); }
+footer .cols { grid-template-columns: 1.3fr 1fr; gap: 40px; }
+footer h2 { font-size: 1.0625rem; margin: 0 0 10px; }
+footer p, footer li { color: var(--ink-2); font-size: .9375rem; }
+footer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+footer .credit { margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .8125rem; }
+
+@media (max-width: 1060px) {
+  .zones { grid-template-columns: repeat(3, 1fr); }
+  .cols { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 900px) {
+  .bar nav li:not(:last-child) { display: none; }
+  .viewer { grid-template-columns: 1fr; grid-template-areas: "intro" "map" "ctrl"; }
+  .intro { padding: 24px 20px 20px; }
+  .ctrl { padding: 16px 20px 24px; }
+  #map { min-height: 0; height: 62vh; border-left: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+}
+@media (max-width: 560px) {
+  .brand span, .mapctl .range { display: none; }
+  .zones { grid-template-columns: 1fr 1fr; }
+  .metric { grid-template-columns: 1fr; }
+  .report section { padding: 56px 0 48px; }
+  .wrap { padding: 0 20px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#map">Skip to the map</a>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Agrivoltaic Site Optimizer, back to the map">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><circle cx="23" cy="8.5" r="3" fill="#fff"/><path d="M5 18.5l5-6.5h13l-5 6.5z" fill="#fff"/><path d="M14 18.5V25M5 25.5h22" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <b>Agrivoltaic Site Optimizer</b><span>Jodhpur</span>
+  </a>
+  <nav aria-label="Sections">
+    <ul>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#zones">Land zones</a></li>
+      <li><a href="#score">How the score works</a></li>
+      <li><a href="https://github.com/sathwikramaka/agrivoltaic-site-optimizer-jodhpur">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+        GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="top">
+<div class="viewer">
+  <div class="intro">
+    <h1>Where solar panels and crops can share land in Jodhpur</h1>
+    <p class="lede" id="lede">Agrivoltaics means raising solar panels above fields so the crops keep growing underneath. We scored every 30&nbsp;m patch of cropland in Jodhpur district, Rajasthan, on how well it suits this.</p>
+    <p class="hint">Zoom in anywhere and click a spot to see its values.</p>
+  </div>
+
+  <div class="ctrl">
+    <fieldset class="group" id="layers">
+      <legend>Show on the map</legend>
+    </fieldset>
+    <div class="key" id="key" aria-live="polite"></div>
+  </div>
+
+  <div id="map" role="region" aria-label="Zoomable map of Jodhpur district"></div>
+</div>
+
+<div class="report">
+<section id="results"><div class="wrap">
+  <h2>What sets Prime land apart</h2>
+  <p class="dek">The Prime zone is the best-scoring fifth of the district's cropland. Compared with cropland as a whole it gets more sun, sits closer to power lines and more often faces south.</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>Prime zone and all cropland, side by side</h3>
+      <p>Averages over every 30&nbsp;m cell in each group.</p>
+      <div class="pair-key"><span><i class="sw" style="background:var(--prime)"></i>Prime zone</span><span><i class="sw" style="background:var(--crop-all)"></i>All cropland</span></div>
+      <div id="cmp"></div>
+    </div>
+    <div class="panel">
+      <h3>Five tiers of equal area</h3>
+      <p>Cropland ranked by score and split into fifths.</p>
+      <div class="tierbar" id="tierbar" aria-hidden="true"></div>
+      <ul class="tiers" id="tiers"></ul>
+      <p class="where">Prime land sits mostly in the north-west of the district, around Phalodi and the Bhadla solar park, where sunlight is strongest. The south-east, around Jodhpur city and Bilara, scores lowest.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="zones"><div class="wrap">
+  <h2>Five land zones</h2>
+  <p class="dek">Separately from the score, cropland was grouped into five zones of similar sunlight, terrain and access. Each small map shows where one zone lies, and how much of it made the Prime tier.</p>
+  <ul class="zones" id="zonelist"></ul>
+</div></section>
+
+<section id="score"><div class="wrap">
+  <h2>How the score works</h2>
+  <p class="dek">Six things decide whether a field suits panels above crops. Each gets a weight, and every cell's score is the weighted sum.</p>
+  <div class="cols">
+    <ol class="how">
+      <li><b>Rate each factor</b><span>Every cropland cell gets a rating from 0 to 1 for each of the six factors.</span></li>
+      <li><b>Weigh and add</b><span>The ratings are multiplied by their weights and added into one score.</span></li>
+      <li><b>Rank into tiers</b><span>Cells are ranked by score and split into five equal tiers. The top tier is the Prime zone.</span></li>
+      <li><b>Group into zones</b><span>Cells with similar sunlight, terrain and access are grouped into five land zones.</span></li>
+    </ol>
+    <div class="panel">
+      <h3>Weight of each factor</h3>
+      <p>Share of the final score.</p>
+      <ul class="weights" id="weights"></ul>
+      <p>Only cropland is scored, so farmland is never swapped for panels.</p>
+    </div>
+  </div>
+</div></section>
+</div>
+</main>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div>
+      <h2>SpatioFarm team</h2>
+      <p>Semester 2 project at the Indian Institute of Remote Sensing (IIRS-ISRO), Dehradun, M.Sc. Agriculture Analytics (DAU, AAU and IIRS-ISRO).</p>
+      <ul>
+        <li><a href="https://www.linkedin.com/in/sathwikramaka/">Sathwik Ramaka</a></li>
+        <li><a href="https://www.linkedin.com/in/himanshu-bhanja-70362a2bb/">Himanshu Bhanja</a></li>
+        <li><a href="https://www.linkedin.com/in/swathi-a-patil-69462b3b1/">Swathi A Patil</a></li>
+        <li><a href="https://www.linkedin.com/in/kadiri-yaswanthi-9a632b204/">Kadiri Yaswanthi</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>More from the project</h2>
+      <ul>
+        <li><a href="figures/agrivoltaic_suitability_A3.pdf">Printable A3 suitability map (PDF)</a></li>
+        <li><a href="https://github.com/sathwikramaka/agrivoltaic-site-optimizer-jodhpur">Source code and data notes on GitHub</a></li>
+        <li><a href="https://github.com/sathwikramaka/agrivoltaic-site-optimizer-jodhpur/tree/main/qgis">QGIS project</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="credit">Data: SRTM elevation, ESA WorldCover land cover, TerraClimate solar radiation (2015–2024), OpenStreetMap power lines and roads, GADM boundary. Base maps © Esri and © OpenStreetMap contributors. MIT licence.</p>
+</div></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="assets/data.js"></script>
+<script>
+(() => {
+const A = window.AGV, $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => x.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const prime = A.tiers[4], P = A.prof.prime, C = A.prof.crop;
+const sw = c => `<i class="sw" style="background:${c}"></i>`;
+
+// ---------- intro numbers ----------
+$('lede').insertAdjacentHTML('beforeend', ` The best fifth, <strong class="num">${fmt(prime.km2)} km²</strong> of the <strong class="num">${fmt(A.km2_crop)} km²</strong> of cropland, is the Prime zone.`);
+
+// ---------- results ----------
+const M = [
+  ['Daily sunlight', 'kWh/m² a day, higher is better', 'ghi', v => fmt(v, 2)],
+  ['Near a power line', 'share within 2 km', 'grid2_pct', v => fmt(v) + '%'],
+  ['Distance to a power line', 'km, lower is better', 'grid_km', v => fmt(v, 1) + ' km'],
+  ['Facing south', 'share of cells', 'south_pct', v => fmt(v) + '%'],
+  ['Slope', 'degrees, lower is better', 'slope', v => fmt(v, 1) + '°'],
+  ['Distance to a road', 'km', 'road_km', v => fmt(v, 2) + ' km'],
+];
+$('cmp').innerHTML = M.map(([n, s, k, f]) => {
+  const mx = Math.max(P[k], C[k]) * 1.05;
+  return `<div class="metric"><div><b>${n}</b><small>${s}</small></div><div class="bars">
+    <div><i style="width:${P[k] / mx * 100}%;background:var(--prime)"></i><span>${f(P[k])}</span></div>
+    <div><i style="width:${C[k] / mx * 100}%;background:var(--crop-all)"></i><span>${f(C[k])}</span></div></div></div>`;
+}).join('');
+$('tierbar').innerHTML = A.tiers.map(t => `<i style="background:${t.color}"></i>`).join('');
+$('tiers').innerHTML = A.tiers.slice().reverse().map(t => `<li>${sw(t.color)}<b>${t.name}</b><span>${fmt(t.km2)} km²</span></li>`).join('');
+
+// ---------- zones ----------
+$('zonelist').innerHTML = A.zones.map(z => `<li><figure>
+  <img src="assets/zone_${z.id}.png" width="300" height="300" alt="Map of Jodhpur district with zone ${z.id} highlighted">
+  <figcaption><span class="zid">${sw(A.zone_colors[z.id - 1])}Zone ${z.id}</span>
+  <h3>${z.sunnier ? 'Sunnier' : 'Less sunny'}, ${z.facing}</h3>
+  <dl><dt>Area</dt><dd>${fmt(z.km2)} km²</dd><dt>Sunlight</dt><dd>${fmt(z.ghi, 2)} kWh/m²</dd><dt>Power line</dt><dd>${fmt(z.grid_km, 1)} km</dd><dt>Prime tier</dt><dd>${fmt(z.prime_pct)}%</dd></dl>
+  </figcaption></figure></li>`).join('');
+
+// ---------- weights ----------
+const WN = {lulc: 'Cropland', ghi: 'Sunlight', grid: 'Power lines', road: 'Roads', slope: 'Slope', aspect: 'Facing south'};
+const wmax = Math.max(...Object.values(A.weights));
+$('weights').innerHTML = Object.entries(A.weights).map(([k, w]) =>
+  `<li><span>${WN[k]}</span><i style="width:${w / wmax * 100}%"></i><span>${fmt(w * 100)}%</span></li>`).join('');
+
+// ---------- map ----------
+if (!window.L) { $('map').innerHTML = '<p style="padding:20px">The map could not load. Check the internet connection and reload the page.</p>'; return; }
+const map = L.map('map', {zoomSnap: .25, maxZoom: 16, minZoom: 6});
+const dB = L.geoJSON(window.AGV_BOUNDARY).getBounds();
+const fit = () => map.fitBounds(dB, {padding: [20, 20]});
+fit();
+map.setMaxBounds(dB.pad(1.2));
+L.control.scale({imperial: false}).addTo(map);
+const Home = L.Control.extend({options: {position: 'topleft'}, onAdd() {
+  const d = L.DomUtil.create('div', 'leaflet-bar');
+  d.innerHTML = '<a href="#" role="button" title="Show the whole district" aria-label="Show the whole district"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4"/></svg></a>';
+  L.DomEvent.on(d, 'click', e => { L.DomEvent.preventDefault(e); fit(); });
+  return d;
+}});
+new Home().addTo(map);
+
+const BASES = {
+  Light: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxNativeZoom: 16, attribution: 'Tiles © Esri'}),
+  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxNativeZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'}),
+  Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxNativeZoom: 19, attribution: '© OpenStreetMap contributors'}),
+};
+const START_BASE = 'Light';
+let base = BASES[START_BASE].addTo(map);
+map.createPane('edge').style.zIndex = 450;
+map.createPane('names').style.zIndex = 460;
+const edge = {pane: 'edge', interactive: false, fill: false};
+L.geoJSON(window.AGV_BOUNDARY, {...edge, style: {color: '#172036', weight: 4, opacity: .55}}).addTo(map);
+L.geoJSON(window.AGV_BOUNDARY, {...edge, style: {color: '#ffffff', weight: 1.6, opacity: 1}}).addTo(map);
+for (const [n, la, lo] of A.places) {
+  const park = n.includes('Solar');
+  L.marker([la, lo], {pane: 'names', interactive: false, keyboard: false,
+    icon: L.divIcon({className: 'place' + (park ? ' park' : ''), html: '<div class="dot"></div>', iconSize: [12, 12]})})
+    .bindTooltip(n, {permanent: true, direction: 'right', offset: [6, 0], className: 'lbl'}).addTo(map);
+}
+
+const GROUPS = [['Results', ['suit', 'zones']], ['What went into the score', ['ghi', 'grid', 'road', 'slope', 'aspect', 'crop']]];
+let cur = 'suit', ov = null, opacity = .85;
+$('layers').insertAdjacentHTML('beforeend', GROUPS.map(([g, ks]) => `<p class="sub">${g}</p><div class="opts">` +
+  ks.map(k => `<label class="opt"><input type="radio" name="layer" value="${k}"${k === cur ? ' checked' : ''}>${A.layers[k].name}</label>`).join('') + '</div>').join(''));
+const drawKey = () => {
+  const ly = A.layers[cur], g = ly.legend;
+  $('key').innerHTML = `<h3>${ly.name}</h3>` + (g.type === 'classes'
+    ? `<ul class="cls">${g.items.map(([c, n]) => `<li>${sw(c)}${n}</li>`).join('')}</ul>`
+    : `<div class="steps">${g.stops.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>${g.lo}</span><span>${g.hi}</span></div>`) + `<p>${g.note}</p>`;
+};
+const show = k => {
+  cur = k;
+  if (ov) map.removeLayer(ov);
+  ov = L.imageOverlay(A.layers[k].url, A.overlay_bounds, {opacity, interactive: false, alt: A.layers[k].name}).addTo(map);
+  drawKey();
+};
+$('layers').addEventListener('change', e => show(e.target.value));
+const Ctl = L.Control.extend({options: {position: 'topright'}, onAdd() {
+  const d = L.DomUtil.create('div', 'mapctl');
+  d.innerHTML = '<div class="seg" id="bases" role="group" aria-label="Base map"></div><label class="range">Opacity <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.85"></label>';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  return d;
+}});
+new Ctl().addTo(map);
+$('bases').innerHTML = Object.keys(BASES).map(k => `<button type="button" aria-pressed="${k === START_BASE}">${k}</button>`).join('');
+$('bases').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  for (const x of $('bases').children) x.setAttribute('aria-pressed', x === b);
+  map.removeLayer(base); base = BASES[b.textContent].addTo(map); base.bringToBack();
+});
+$('op').addEventListener('input', e => { opacity = +e.target.value; if (ov) ov.setOpacity(opacity); });
+show(cur);
+
+// ---------- click values ----------
+let G = null;
+const unpack = async b64 => {
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+};
+const grids = async () => G || (G = Object.fromEntries(await Promise.all(Object.entries(window.AGV_GRIDS).map(async ([k, v]) => [k, await unpack(v)]))));
+const dec = (k, c) => c ? A.grid.dec[k][1] + (c - 1) * A.grid.dec[k][0] : null;
+const DIR = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const row = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
+map.on('click', async e => {
+  const g = A.grid, x = Math.floor((e.latlng.lng - g.west) / g.dx), y = Math.floor((g.north - e.latlng.lat) / g.dy);
+  let html = `<div class="pop"><span class="at">${fmt(e.latlng.lat, 4)}° N, ${fmt(e.latlng.lng, 4)}° E</span>`;
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) html += 'Outside the study area.';
+  else {
+    const D = await grids(), i = y * g.w + x;
+    if (!D.district[i]) html += 'Outside Jodhpur district.';
+    else {
+      const t = D.tier[i], z = D.zone[i];
+      html += row('Suitability', t ? `${sw(A.tiers[t - 1].color)}<b>${A.tiers[t - 1].name}</b>` : 'not cropland');
+      if (z) html += row('Land zone', `${sw(A.zone_colors[z - 1])}Zone ${z}`);
+      const ghi = dec('ghi', D.ghi[i]), sl = dec('slope', D.slope[i]), gr = dec('grid', D.grid[i]), rd = dec('road', D.road[i]), ac = D.aspect[i];
+      if (ghi != null) html += row('Daily sunlight', fmt(ghi, 2) + ' kWh/m²');
+      if (sl != null) html += row('Slope', fmt(sl, 1) + '°');
+      html += row('Faces', ac === 255 ? 'flat ground' : ac ? DIR[Math.round(dec('aspect', ac) / 45) % 8] : 'no data');
+      if (gr != null) html += row('To a power line', (gr >= 50000 ? 'over 50' : fmt(gr / 1e3, 1)) + ' km');
+      if (rd != null) html += row('To a road', (rd >= 12650 ? 'over 12.6' : fmt(rd / 1e3, 2)) + ' km');
+      html += '<small>Values are sampled every 240 m.</small>';
+    }
+  }
+  L.popup({maxWidth: 300}).setLatLng(e.latlng).setContent(html + '</div>').openOn(map);
+});
+window.__agv = {map, show, grids};
+})();
+</script>
+</body>
+</html>
