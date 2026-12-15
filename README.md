@@ -21,6 +21,8 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 
 </div>
 
+🎬 **[Walkthrough: from the district to single 30 m cells (32 s video)](docs/media/walkthrough.mp4)**
+
 ---
 
 ## 📊 Key results
