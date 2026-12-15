@@ -3,7 +3,7 @@
 # ☀️🌾 Agrivoltaic Site Optimizer — Jodhpur, Rajasthan
 
 **Where in Jodhpur district can solar panels and crops share the same land?**
-Every 30 m patch of cropland scored on sunlight, power-line and road access, slope and aspect, ranked into five suitability tiers and grouped into five land zones.
+Every 30 m patch of cropland scored on sunlight, power-line and road access, slope and aspect, each on a fixed physical scale, ranked into five suitability tiers, grouped into five land zones and tested against 200 random weightings.
 
 [![Live dashboard](https://img.shields.io/badge/Live_dashboard-Open-00d4ff?style=for-the-badge&logo=leaflet&logoColor=white)](https://sathwikramaka.github.io/agrivoltaic-site-optimizer-jodhpur/)
 [![A3 map](https://img.shields.io/badge/A3_map-PDF-00ff88?style=for-the-badge&logo=qgis&logoColor=white)](docs/figures/agrivoltaic_suitability_A3.pdf)
@@ -28,12 +28,13 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 | | Result |
 |---|---|
 | 🌾 **Cropland scored** | **14,495 km²** (17,041,548 cells at ~30 m), 64% of the district's 22,812 km² |
-| 🏆 **Prime agrivoltaic zone** | **2,891 km²**, the best-scoring fifth of cropland, mostly in the north-west around Phalodi and the Bhadla solar park |
-| ☀️ Daily sunlight | Prime **5.61** vs all cropland 5.53 kWh/m² |
-| ⚡ Distance to a power line | Prime **2.1 km** vs 3.9 km; **61%** of Prime land is within 2 km of a line (43% of all cropland) |
-| 🧭 Facing south | **61%** of Prime land vs 37% of all cropland |
-| 🧩 Land zones (K-means, K = 5) | Zone 1 (sunnier, south-facing) holds the most Prime land: 55% of its 3,204 km² is Prime |
-| ⏱️ Runtime | About 3 minutes end to end on a laptop CPU |
+| 🏆 **Prime agrivoltaic zone** | **2,898 km²**, the best-scoring fifth of cropland, in corridors along the power-line network through Phalodi, Osian and around Jodhpur |
+| 🎲 **Weight sensitivity** (200 random weightings) | A median **85%** of Prime cells stay Prime; **1,527 km²** is Prime in at least 90% of runs |
+| ☀️ Daily sunlight | Prime 5.54 vs all cropland 5.53 kWh/m²: sunlight varies only ~6% across the district, so it barely separates fields |
+| ⚡ Distance to a power line | Prime **1.0 km** vs 3.9 km; **86%** of Prime land is within 2 km of a line (43% of all cropland) |
+| 🧭 Facing south | **66%** of Prime land vs 37% of all cropland; slope 1.5° vs 2.2° |
+| 🧩 Land zones (K-means, K = 5) | The south-facing zone holds the most Prime land: 44% of its 4,343 km² is Prime; the two zones over 10 km from a line hold none |
+| ⏱️ Runtime | About 10 minutes end to end on a 2-core machine, most of it K-means |
 
 <img src="docs/figures/agrivoltaic_suitability_A3.png" width="100%" alt="A3 map of agrivoltaic suitability tiers across Jodhpur district, Prime land concentrated in the north-west">
 
@@ -44,6 +45,8 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 - **Farmland stays farmland** — only cropland is scored, so the result is co-location of panels and crops, never land conversion.
 - **Whole district at 30 m** — all 47.6 million cells of the 30 m grid over the district, scored with vectorised raster maths in a few minutes on a laptop.
 - **Inputs that measure what they say** — gridded irradiance from Earth Engine, slope from the DEM in metres, distances in their true UTM projection (see *Changes in v2* below).
+- **Fixed physical scales** — each criterion is rated against a stated range (sunlight 4–7 kWh/m²/day, power lines within 20 km, roads within 5 km, slope up to 10°), not the district's own min and max, so a criterion that barely varies cannot dominate (see *Changes in v3*).
+- **Weights tested** — 200 Dirichlet re-weightings around the base matrix, plus ±20% one at a time; `prime_frequency.tif` maps how often each cell is Prime.
 - **Two views of the same land** — five suitability tiers from the weighted score, and five K-means land zones that group cropland by profile.
 - **Zoomable dashboard** — every layer drawn from its native 30 m cells on a real basemap, in light or dark mode, with values for any clicked spot; also a QGIS project and an A3 print map.
 - **Reproducible** — `scripts/verify_runs.py` re-derives both notebook runs pixel for pixel.
@@ -98,17 +101,18 @@ pip install -r requirements.txt
 
 | Cell | What it does |
 |---|---|
-| 1 | Environment check (library versions, GPU if present) |
+| 1 | Environment check (library versions; GPU reported if PyTorch is installed) |
 | 2 | MCDA weight matrix definition and validation |
 | 3 | File path configuration |
 | 4 | Raster alignment check (CRS, resolution, bounds) |
 | 5 | Quick alignment summary |
 | 6 | Reproject and resample to the DEM grid; slope and aspect from the DEM in metres |
-| 7 | Min–max normalisation and LULC cropland mask (aspect scored by how south-facing it is) |
+| 7 | Fixed physical scales and LULC cropland mask (aspect scored by how south-facing it is) |
 | 8 | Weighted MCDA composite score |
 | 9 | Percentile-based suitability classes (5 tiers) |
 | 10 | K-means clustering (elbow over K = 2–7, final K = 5) |
-| 11 | Results summary with latitude-corrected areas |
+| 11 | Results summary with latitude-corrected areas, compared with v2 |
+| 12 | Weight sensitivity: 200 random weightings and ±20% one at a time |
 
 <img src="docs/figures/elbow_chart.png" width="480" alt="Elbow plot of K-means inertia for K = 2 to 7">
 
@@ -130,6 +134,7 @@ pip install -r requirements.txt
 |---|---|
 | `agrivoltaic_suitability.tif` | Suitability raster, 5 tiers |
 | `cluster_output.tif` | K-means land zones, 5 clusters |
+| `prime_frequency.tif` | Share of 200 random weightings in which each cell is Prime |
 
 </details>
 
@@ -142,8 +147,20 @@ scripts/     build_dashboard.py (dashboard data), verify_runs.py (pixel checks)
 docs/        the dashboard (GitHub Pages): tiles/ (30 m map layers), assets/, figures/ and the A3 map
 qgis/        QGIS project with the A3 layout, reference places
 gee/         Earth Engine script for the GHI layer
-data/        raw/, processed/, output/, output_v1/ (kept local, not in Git)
+data/        raw/, processed/, output/, output_v2/, output_v1/ (kept local, not in Git)
 ```
+
+</details>
+
+<details>
+<summary><b>Changes in v3</b></summary>
+
+The weights are unchanged; the scaling and the checks are new. The v2 outputs are kept in `data/output_v2/`, and `scripts/verify_runs.py` reproduces v3 pixel for pixel and v2 to within float rounding.
+
+- **Fixed physical scales instead of min–max.** Min–max over the whole grid stretched sunlight's ~6% spread across cropland to the full 0–1 range, while roads and slope were squeezed (cropland scored 0.91–1 and 0.87–1, because the grid's maxima, 76 km from a road and a 50° slope, lie outside cropland). Sunlight therefore decided most of the ranking. Each criterion now uses a stated physical range, and the score follows the criteria that really vary across fields: correlation with the score is +0.86 for power-line distance, +0.37 slope, +0.24 roads and +0.08 sunlight.
+- **The Prime zone moved.** Only 43% of the v2 Prime zone is still Prime. Prime land now follows the power-line network instead of TerraClimate's ~4 km north-west sunlight gradient.
+- **Weight sensitivity (cell 12).** 200 Dirichlet draws around the base weights (concentration 40): a median 85% of Prime cells stay Prime (5th percentile 70%), and 1,527 km² is Prime in at least 90% of runs. Each weight ±20% on its own keeps 95–98%.
+- **Runs anywhere.** Paths work on Windows, macOS and Linux; cell 4 no longer opens a `slope.tif` that cell 6 derives from the DEM; K-means builds its matrix from cropland cells only, which keeps memory under 6 GB; PyTorch is optional.
 
 </details>
 
@@ -163,7 +180,7 @@ The method and weights are unchanged; these fixes make each input measure what i
 
 ## ⚠️ Limitations
 
-Irradiance varies only about 6% across cropland, but min–max scaling stretches it to the full 0–1 range, so it explains most of the score and Prime follows TerraClimate's ~4 km north-west gradient; fixed physical scales would rebalance the criteria. Tiers are percentiles, so each holds a fifth of cropland whatever the data says. The weights are expert-assigned, not fitted or tested for sensitivity. Input rasters are not in the repository. Suitability is a screening layer: land tenure, water, crop shade tolerance and line capacity are not included.
+The physical ranges (20 km to a line, 5 km to a road, 10° slope) are stated assumptions, and with them distance to a power line drives most of the ranking; line capacity and substation location are not known. Tiers are percentiles, so each holds a fifth of cropland whatever the data says. The weights are expert-assigned; cell 12 tests their sensitivity but does not fit them. Input rasters are not in the repository. Suitability is a screening layer: land tenure, water, crop shade tolerance and line capacity are not included.
 
 ## 👥 Team
 

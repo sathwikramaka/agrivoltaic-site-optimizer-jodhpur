@@ -270,7 +270,7 @@ footer .credit { margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(
 <div class="report">
 <section id="results"><div class="wrap">
   <h2>What sets Prime land apart</h2>
-  <p class="dek">The Prime zone is the best-scoring fifth of the district's cropland. Compared with cropland as a whole it gets more sun, sits closer to power lines and more often faces south.</p>
+  <p class="dek">The Prime zone is the best-scoring fifth of the district's cropland. Compared with cropland as a whole it sits much closer to power lines and roads, on flatter ground, and more often faces south. Sunlight barely differs: it varies only about 6% across the district.</p>
   <div class="cols">
     <div class="panel">
       <h3>Prime zone and all cropland, side by side</h3>
@@ -283,7 +283,7 @@ footer .credit { margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(
       <p>Cropland ranked by score and split into fifths.</p>
       <div class="tierbar" id="tierbar" aria-hidden="true"></div>
       <ul class="tiers" id="tiers"></ul>
-      <p class="where">Prime land sits mostly in the north-west of the district, around Phalodi and the Bhadla solar park, where sunlight is strongest. The south-east, around Jodhpur city and Bilara, scores lowest.</p>
+      <p class="where">Prime land follows the power-line network, in corridors through Phalodi, Osian and around Jodhpur city. Cropland more than 10 km from a line, in the east and the far south, scores lowest.</p>
     </div>
   </div>
 </div></section>
@@ -299,9 +299,10 @@ footer .credit { margin: 32px 0 0; padding-top: 16px; border-top: 1px solid var(
   <p class="dek">Six things decide whether a field suits panels above crops. Each gets a weight, and every cell's score is the weighted sum.</p>
   <div class="cols">
     <ol class="how">
-      <li><b>Rate each factor</b><span>Every cropland cell gets a rating from 0 to 1 for each of the six factors.</span></li>
+      <li><b>Rate each factor</b><span>Every cropland cell gets a rating from 0 to 1 for each factor, on a fixed physical scale: sunlight from 4 to 7 kWh/m² a day, power lines within 20 km, roads within 5 km, slope up to 10°.</span></li>
       <li><b>Weigh and add</b><span>The ratings are multiplied by their weights and added into one score.</span></li>
       <li><b>Rank into tiers</b><span>Cells are ranked by score and split into five equal tiers. The top tier is the Prime zone.</span></li>
+      <li><b>Test the weights</b><span>200 random re-weightings: a median 85% of Prime cells stay Prime, and 1,527&nbsp;km² is Prime in at least 90% of them.</span></li>
       <li><b>Group into zones</b><span>Cells with similar sunlight, terrain and access are grouped into five land zones.</span></li>
     </ol>
     <div class="panel">

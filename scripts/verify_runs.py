@@ -1,7 +1,8 @@
 """Check that both notebook runs are reproduced exactly, and print the comparison statistics.
 
-  v2  the current notebook run: reads data/processed/*.tif, re-applies the notebook's normalisation and
+  v3  the current notebook run: reads data/processed/*.tif, re-applies the fixed physical scales and the
       weights, and checks the tiers against data/output/agrivoltaic_suitability.tif pixel for pixel
+  v2  the previous run (min-max scaling): checked against data/output_v2/ when present
   v1  the original run (data/output_v1/): re-implemented from the raw inputs with its bugs (distance rasters
       read in the wrong CRS, slope from the degree-based DEM, aspect in raw degrees, one GHI value) and
       checked against data/output_v1/agrivoltaic_suitability.tif pixel for pixel
@@ -18,7 +19,8 @@ from rasterio.warp import reproject
 
 warnings.simplefilter("ignore", RuntimeWarning)
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-RAW, PROC, OUT, OUT1 = (ROOT / "data" / d for d in ("raw", "processed", "output", "output_v1"))
+RAW, PROC, OUT, OUT2, OUT1 = (ROOT / "data" / d for d in ("raw", "processed", "output", "output_v2", "output_v1"))
+SCALES = {"ghi": (4.0, 7.0), "grid": (0, 20_000), "road": (0, 5_000), "slope": (0, 10)}  # notebook cell 7 (v3)
 W8 = {"lulc": .30, "ghi": .25, "grid": .20, "road": .10, "slope": .10, "aspect": .05}
 V1_COUNTS = [3372858, 3432590, 3355978, 3471240, 3408882]  # original notebook, cell 9 output
 V1_ELBOW = [1293040.25, 325443.03, 146321.75, 77430.09, 50151.98, 33929.54]  # original notebook, cell 10
@@ -76,12 +78,14 @@ def var_share(layers, agri):
     return {k: float(((v - v.mean()) * (s - s.mean())).mean() / vs) for k, v in c.items()}
 
 
-def check(cls, path, name):
+def check(cls, path, name, max_diff=0):
+    """max_diff > 0 allows a few boundary cells when the processed layers were rebuilt with other library
+    versions (float rounding of ~1e-5 in slope/aspect moves cells that sit exactly on a percentile break)."""
     with rasterio.open(path) as s:
         ref = s.read(1)
-    agree = float((cls == ref).mean())
-    print(f"{name}: tiers {[int((cls == c).sum()) for c in range(1, 6)]}, agreement with {path.parent.name}/{path.name} {agree:.6f}")
-    assert agree == 1.0, f"could not reproduce {path}"
+    diff = int((cls != ref).sum())
+    print(f"{name}: tiers {[int((cls == c).sum()) for c in range(1, 6)]}, {diff} of {cls.size:,} cells differ from {path.parent.name}/{path.name}")
+    assert diff <= max_diff, f"could not reproduce {path}"
     return ref
 
 
@@ -99,7 +103,22 @@ v2 = {"lulc": agri.astype("f4"), "ghi": minmax(ghi, ghi_nd), "grid": 1 - minmax(
       "slope": np.nan_to_num(1 - minmax(slope_t), nan=0.5), "aspect": south}
 comp2 = score(v2, agri)
 cls2, brk2 = tiers(comp2, agri)
-check(cls2, OUT / "agrivoltaic_suitability.tif", "v2")
+
+
+def up(a, lo, hi, nodata=None):  # the notebook's scale_up (v3)
+    return np.clip((valid(a, nodata) - lo) / (hi - lo), 0, 1)
+
+
+v3 = {"lulc": agri.astype("f4"), "ghi": up(ghi, *SCALES["ghi"], ghi_nd), "grid": 1 - up(grid_m, *SCALES["grid"]),
+      "road": 1 - up(road_m, *SCALES["road"]), "slope": np.nan_to_num(1 - up(slope_t, *SCALES["slope"]), nan=0.5), "aspect": south}
+comp3 = score(v3, agri)
+cls3, brk3 = tiers(comp3, agri)
+check(cls3, OUT / "agrivoltaic_suitability.tif", "v3")
+if (OUT2 / "agrivoltaic_suitability.tif").exists():
+    check(cls2, OUT2 / "agrivoltaic_suitability.tif", "v2", max_diff=500)
+if not ((OUT1 / "agrivoltaic_suitability.tif").exists() and (RAW / "slope.tif").exists() and (RAW / "GHI Raster.tif").exists()):
+    print("v1 files (data/output_v1/, raw slope.tif and GHI Raster.tif) not present: v1 comparison skipped")
+    raise SystemExit(0)
 
 
 # ---------- v1: the original run, bugs included ----------
