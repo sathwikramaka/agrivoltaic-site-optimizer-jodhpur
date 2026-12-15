@@ -9,7 +9,7 @@ Every 30 m patch of cropland scored on sunlight, power-line and road access, slo
 [![A3 map](https://img.shields.io/badge/A3_map-PDF-00ff88?style=for-the-badge&logo=qgis&logoColor=white)](docs/figures/agrivoltaic_suitability_A3.pdf)
 [![Notebook](https://img.shields.io/badge/Notebook-Open-f37626?style=for-the-badge&logo=jupyter&logoColor=white)](notebooks/agrivoltaic_optimizer.ipynb)
 
-![Python](https://img.shields.io/badge/Python_3.11-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.12-3776AB?logo=python&logoColor=white)
 ![Earth Engine](https://img.shields.io/badge/Google_Earth_Engine-4285F4?logo=googleearth&logoColor=white)
 ![Rasterio](https://img.shields.io/badge/Rasterio-2E7D32)
 ![GeoPandas](https://img.shields.io/badge/GeoPandas-139C5A?logo=pandas&logoColor=white)

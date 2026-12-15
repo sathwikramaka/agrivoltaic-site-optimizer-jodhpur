@@ -1,10 +1,9 @@
 # Core analysis stack for the agrivoltaic suitability notebook.
 # Versions are unpinned; tested with Python 3.12, rasterio 1.5, numpy 2.5, scikit-learn 1.9.
-# torch is only used by cell 1's environment check; the CPU wheel is enough.
+# torch is optional: cell 1 reports the GPU if it is installed; the pipeline itself is NumPy.
 
 geopandas
 rasterio
 numpy
 scikit-learn
 matplotlib
-torch
